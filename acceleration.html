@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>加速度センサー xyz（重力補正 + 軸説明 + 表）</title>
+<title>加速度センサー xyz（重力補正 + 測定モード）</title>
 <style>
   body { font-family: sans-serif; text-align: center; }
   #values { font-size: 1.1em; margin: 10px; }
@@ -15,9 +15,18 @@
   table { margin: 15px auto; border-collapse: collapse; font-size: 0.9em; }
   th, td { border: 1px solid #aaa; padding: 4px 8px; }
   th { background: #f0f0f0; }
+
+  /* ★ボタンを大きく */
+  button {
+    font-size: 1.4em;
+    padding: 12px 24px;
+    margin: 8px;
+    border-radius: 8px;
+  }
+
   .control-box {
     margin-top: 10px;
-    font-size: 0.9em;
+    font-size: 1em;
   }
 </style>
 </head>
@@ -28,10 +37,9 @@
 <h3>スマホの xyz 軸の向き</h3>
 
 <div id="axisBox">
-  <!-- キレイめスマホ3軸図（SVG） -->
+  <!-- スマホ軸図（前のまま） -->
   <svg width="260" height="260" viewBox="0 0 260 260">
     <defs>
-      <!-- カラー矢印マーカー -->
       <marker id="arrow-red" markerWidth="10" markerHeight="10"
               refX="8" refY="5" orient="auto">
         <polygon points="0,0 10,5 0,10" fill="red"></polygon>
@@ -46,80 +54,52 @@
       </marker>
     </defs>
 
-    <!-- 背景 -->
     <rect x="0" y="0" width="260" height="260" fill="#ffffff"/>
-
-    <!-- スマホ外枠 -->
     <rect x="70" y="40" width="120" height="180" rx="20" ry="20"
           fill="#f8f8f8" stroke="#444" stroke-width="2"></rect>
-
-    <!-- 画面部分 -->
     <rect x="80" y="55" width="100" height="150" rx="10" ry="10"
           fill="#ffffff" stroke="#ddd" stroke-width="1.5"></rect>
-
-    <!-- スピーカーっぽい部分 -->
-    <rect x="120" y="48" width="20" height="4" rx="2" ry="2"
-          fill="#888"></rect>
-
-    <!-- 画面ラベル -->
-    <text x="130" y="135" text-anchor="middle"
-          fill="#999" font-size="14">画面</text>
-
-    <!-- 原点（センサー位置イメージ） -->
+    <rect x="120" y="48" width="20" height="4" rx="2" ry="2" fill="#888"></rect>
+    <text x="130" y="135" text-anchor="middle" fill="#999" font-size="14">画面</text>
     <circle cx="130" cy="130" r="4" fill="#555"></circle>
 
-    <!-- X軸（右方向が正） -->
     <line x1="130" y1="130" x2="215" y2="130"
           stroke="red" stroke-width="4" marker-end="url(#arrow-red)"></line>
     <text x="220" y="128" fill="red" font-size="14">x（右）＋</text>
 
-    <!-- Y軸（上方向が正） -->
     <line x1="130" y1="130" x2="130" y2="55"
           stroke="green" stroke-width="4" marker-end="url(#arrow-green)"></line>
     <text x="135" y="50" fill="green" font-size="14">y（上）＋</text>
 
-    <!-- Z軸（手前方向が正） -->
-    <!-- 画面の奥へ向かう補助線（点線） -->
     <line x1="130" y1="130" x2="95" y2="165"
           stroke="#99c" stroke-width="2" stroke-dasharray="4,4"></line>
-    <!-- 手前へ出てくる実線矢印 -->
     <line x1="130" y1="130" x2="175" y2="195"
           stroke="blue" stroke-width="4" marker-end="url(#arrow-blue)"></line>
-    <!-- Z軸ラベル -->
     <text x="180" y="205" fill="blue" font-size="14">z（手前）＋</text>
-
-    <!-- 軸原点ラベル -->
-    <text x="138" y="144" font-size="12" fill="#555">原点</text>
   </svg>
 
-  <p>※スマホを <strong>画面を上にして水平</strong>に置いたときの軸向き。</p>
-  <p>・右へ加速 → x が増える（赤）<br>
-     ・上へ加速 → y が増える（緑）<br>
-     ・手前へ加速 → z が増える（青）</p>
+  <p>※スマホを<strong>水平に置いたとき</strong>の軸向き。</p>
 </div>
 
 <p>
 1. <strong>計測開始</strong>を押す<br>
-2. スマホを<strong>机の上に静止</strong>させて 1 秒ほど待つ（重力方向キャリブ）<br>
-3. その後、手に持って振ったり回したりする
+2. スマホを<strong>机に静止</strong>させて待つ（重力キャリブレーション）<br>
+3. その後、持って振ったり回す
 </p>
 
-<!-- 測定時間指定 -->
+<!-- ▼▼ モード切替ボタン ▼▼ -->
 <div class="control-box">
-  測定時間：
-  <input type="number" id="durationInput" min="1" max="600" value="10" style="width:60px;">
-  秒（この時間を過ぎるとグラフ更新停止）
+  <button id="startContBtn">継続モード</button>
+  <button id="start5sBtn">5秒測定モード</button>
+  <button id="stopBtn">停止</button>
 </div>
 
-<!-- 縦軸スケール変更 -->
+<!-- ▼▼ スケール変更 ▼▼ -->
 <div class="control-box">
   縦軸の測定範囲：
   ±<span id="scaleLabel">7.5</span> m/s²<br>
   <input type="range" id="scaleSlider" min="5" max="30" step="0.5" value="7.5" style="width:60%;">
 </div>
-
-<button id="startBtn">計測開始（再キャリブレーション）</button>
-<button id="stopBtn">停止</button>
 
 <div id="values">
   x = -- m/s²<br>
@@ -128,11 +108,11 @@
 </div>
 
 <canvas id="graph" width="600" height="300"></canvas>
+
 <div id="legend">
   <span class="dot x"></span>x（赤）　
   <span class="dot y"></span>y（緑）　
   <span class="dot z"></span>z（青）　
-  （縦軸：スライダーで変更）
 </div>
 
 <h3>1秒ごとのデータ（新しいものが上）</h3>
@@ -146,9 +126,7 @@
       <th>|a| [m/s²]</th>
     </tr>
   </thead>
-  <tbody id="dataTableBody">
-    <!-- 新しいデータが上に追加される -->
-  </tbody>
+  <tbody id="dataTableBody"></tbody>
 </table>
 
 <script>
@@ -156,29 +134,30 @@
 let running = false;
 let permissionGranted = false;
 
+// モード: "cont"（継続） or "5sec"
+let mode = "cont";
+
+// ★5秒固定測定
+const FIXED_DURATION = 5;
+
 const maxPoints = 200;
 let dataX = new Array(maxPoints).fill(0);
 let dataY = new Array(maxPoints).fill(0);
 let dataZ = new Array(maxPoints).fill(0);
 
-// 縦軸スケール（デフォルト：±7.5 m/s² = 元の半分）
+// 初期スケール：±7.5（元の半分）
 let maxAbsAcc = 7.5;
 
-// 測定時間（秒）
-let measurementDurationSec = 10;
-
-// 重力ベクトル
 let gX = 0, gY = 0, gZ = 0;
 let calibrated = false;
 let calibCount = 0;
 let sumGX = 0, sumGY = 0, sumGZ = 0;
 
-// 最新値（表用）
 let lastAx = 0, lastAy = 0, lastAz = 0;
 
-// 表用
 let tableIntervalId = null;
 let startTime = null;
+
 const maxTableRows = 30;
 
 const valuesDiv = document.getElementById("values");
@@ -187,113 +166,100 @@ const ctx = canvas.getContext("2d");
 const w = canvas.width;
 const h = canvas.height;
 
-// スライダー・ラベル・時間入力
 const scaleSlider = document.getElementById("scaleSlider");
 const scaleLabel = document.getElementById("scaleLabel");
-const durationInput = document.getElementById("durationInput");
-
 const tableBody = document.getElementById("dataTableBody");
 
-/********** スライダーで縦軸スケール変更 **********/
+/********** スケールスライダー **********/
 scaleSlider.addEventListener("input", () => {
   maxAbsAcc = parseFloat(scaleSlider.value);
   scaleLabel.textContent = maxAbsAcc.toFixed(1);
-  drawGraph(); // すぐに反映
+  drawGraph();
 });
 
 /********** ボタン処理 **********/
-document.getElementById("startBtn").onclick = async () => {
-  // iOS の許可
+document.getElementById("startContBtn").onclick = () => {
+  mode = "cont";
+  startMeasurement();
+};
+
+document.getElementById("start5sBtn").onclick = () => {
+  mode = "5sec";
+  startMeasurement();
+};
+
+document.getElementById("stopBtn").onclick = () => {
+  running = false;
+  if (tableIntervalId) clearInterval(tableIntervalId);
+};
+
+/********** 計測開始（共通関数） **********/
+async function startMeasurement() {
+
+  // iOS 許可
   if (typeof DeviceMotionEvent !== "undefined" &&
       typeof DeviceMotionEvent.requestPermission === "function") {
     try {
       const state = await DeviceMotionEvent.requestPermission();
       permissionGranted = (state === "granted");
-    } catch (e) {
+    } catch {
       permissionGranted = false;
     }
   } else {
     permissionGranted = true;
   }
-
   if (!permissionGranted) {
-    alert("センサーアクセスが拒否されました。ブラウザやOSの設定を確認してください。");
+    alert("センサーアクセスが拒否されました。");
     return;
   }
 
-  // 測定時間の設定（入力が空/0/負ならデフォルト10秒）
-  const dur = parseFloat(durationInput.value);
-  if (!isNaN(dur) && dur > 0) {
-    measurementDurationSec = dur;
-  } else {
-    measurementDurationSec = 10;
-    durationInput.value = 10;
-  }
-
-  // グラフデータ初期化
+  // 初期化
   dataX.fill(0);
   dataY.fill(0);
   dataZ.fill(0);
   drawGraph();
 
-  // キャリブレーション初期化
   calibrated = false;
   calibCount = 0;
   sumGX = sumGY = sumGZ = 0;
 
-  // 表クリア
   tableBody.innerHTML = "";
-  if (tableIntervalId !== null) {
-    clearInterval(tableIntervalId);
-    tableIntervalId = null;
-  }
+  if (tableIntervalId) clearInterval(tableIntervalId);
 
   running = true;
   startTime = performance.now();
 
-  alert("スマホを机の上に静止させてください（重力方向を測定中）");
+  alert("スマホを静止させてください（キャリブ中）");
 
-  // 1秒ごとに表に1行追加
+  // 1秒ごとに表更新
   tableIntervalId = setInterval(() => {
-    if (!running || !calibrated) return;
-    addRowToTable();
+    if (running && calibrated) addRowToTable();
   }, 1000);
-};
+}
 
-document.getElementById("stopBtn").onclick = () => {
-  running = false;
-  if (tableIntervalId !== null) {
-    clearInterval(tableIntervalId);
-    tableIntervalId = null;
-  }
-};
-
-/********** センサーデータ取得 **********/
+/********** センサーデータ処理 **********/
 window.addEventListener("devicemotion", (e) => {
-  if (!permissionGranted) return;
+  if (!running || !permissionGranted) return;
 
-  // 測定時間が終わったら更新停止
-  if (!running) return;
-  if (startTime !== null && measurementDurationSec > 0) {
-    const elapsedSec = (performance.now() - startTime) / 1000;
-    if (elapsedSec >= measurementDurationSec) {
+  // ★5秒モード：時間超えたら停止
+  if (mode === "5sec") {
+    const elapsed = (performance.now() - startTime) / 1000;
+    if (elapsed >= FIXED_DURATION) {
       running = false;
-      if (tableIntervalId !== null) {
-        clearInterval(tableIntervalId);
-        tableIntervalId = null;
-      }
-      return; // ここで処理を打ち切るので画面はそれ以上動かない
+      if (tableIntervalId) clearInterval(tableIntervalId);
+      return; // → グラフ更新が止まり、画面が固定される
     }
   }
 
   const accG = e.accelerationIncludingGravity;
   if (!accG) return;
+
   const axG = accG.x || 0;
   const ayG = accG.y || 0;
   const azG = accG.z || 0;
 
-  // キャリブレーション中
-  if (!calibrated && running) {
+  // キャリブレーション処理
+  if (!calibrated) {
     calibCount++;
     sumGX += axG;
     sumGY += ayG;
@@ -304,7 +270,7 @@ window.addEventListener("devicemotion", (e) => {
       const avgY = sumGY / calibCount;
       const avgZ = sumGZ / calibCount;
 
-      const len = Math.sqrt(avgX*avgX + avgY*avgY + avgZ*avgZ) || 9.8;
+      const len = Math.sqrt(avgX**2 + avgY**2 + avgZ**2) || 9.8;
       const gMag = 9.8;
 
       gX = gMag * avgX / len;
@@ -312,14 +278,12 @@ window.addEventListener("devicemotion", (e) => {
       gZ = gMag * avgZ / len;
 
       calibrated = true;
-      alert("キャリブレーション完了！ ここからスマホを持って動かしてください。");
+      alert("キャリブレーション完了！");
     }
     return;
   }
 
-  if (!running || !calibrated) return;
-
-  // 重力補正 + 符号反転（右・上・手前を正方向に）
+  // 重力補正 + 符号の統一
   const ax = -(axG - gX);
   const ay = -(ayG - gY);
   const az = -(azG - gZ);
@@ -340,7 +304,7 @@ window.addEventListener("devicemotion", (e) => {
   drawGraph();
 });
 
-/********** グラフ処理 **********/
+/********** グラフ描画 **********/
 function updateData(arr, v) {
   arr.push(v);
   if (arr.length > maxPoints) arr.shift();
@@ -352,34 +316,28 @@ function drawGraph() {
   const midY = h / 2;
   const scale = h / (2 * maxAbsAcc);
 
-  // 0 の線
+  // 0線
   ctx.beginPath();
   ctx.moveTo(0, midY);
   ctx.lineTo(w, midY);
   ctx.strokeStyle = "#888";
-  ctx.lineWidth = 1;
   ctx.stroke();
 
-  // 補助線 ±5, ±10（表示は固定だが位置はスケールに応じて変わる）
-  drawH(5);  drawH(-5);
-  drawH(10); drawH(-10);
-
-  drawLine(dataX, "red");
-  drawLine(dataY, "green");
-  drawLine(dataZ, "blue");
-
-  function drawH(v) {
+  // 補助線
+  [5, -5, 10, -10].forEach(v => {
     const y = midY - v * scale;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(w, y);
     ctx.strokeStyle = "#ddd";
-    ctx.lineWidth = 1;
     ctx.stroke();
-  }
+  });
+
+  drawLine(dataX, "red");
+  drawLine(dataY, "green");
+  drawLine(dataZ, "blue");
 
   function drawLine(data, color) {
-    if (data.length === 0) return;
     ctx.beginPath();
     data.forEach((d, i) => {
       const x = (i / (maxPoints - 1)) * w;
@@ -393,42 +351,22 @@ function drawGraph() {
   }
 }
 
-/********** 表処理（1秒ごと） **********/
+/********** 表への追加 **********/
 function addRowToTable() {
   const t = ((performance.now() - startTime) / 1000).toFixed(0);
-  const ax = lastAx;
-  const ay = lastAy;
-  const az = lastAz;
+  const ax = lastAx, ay = lastAy, az = lastAz;
   const mag = Math.sqrt(ax*ax + ay*ay + az*az);
 
   const tr = document.createElement("tr");
+  [t, ax.toFixed(2), ay.toFixed(2), az.toFixed(2), mag.toFixed(2)]
+    .forEach(v => {
+      const td = document.createElement("td");
+      td.textContent = v;
+      tr.appendChild(td);
+    });
 
-  const tdT = document.createElement("td");
-  const tdX = document.createElement("td");
-  const tdY = document.createElement("td");
-  const tdZ = document.createElement("td");
-  const tdMag = document.createElement("td");
+  tableBody.insertBefore(tr, tableBody.firstChild);
 
-  tdT.textContent   = t;
-  tdX.textContent   = ax.toFixed(2);
-  tdY.textContent   = ay.toFixed(2);
-  tdZ.textContent   = az.toFixed(2);
-  tdMag.textContent = mag.toFixed(2);
-
-  tr.appendChild(tdT);
-  tr.appendChild(tdX);
-  tr.appendChild(tdY);
-  tr.appendChild(tdZ);
-  tr.appendChild(tdMag);
-
-  // 新しいものが上に来るように先頭に挿入
-  if (tableBody.firstChild) {
-    tableBody.insertBefore(tr, tableBody.firstChild);
-  } else {
-    tableBody.appendChild(tr);
-  }
-
-  // 行数が多くなりすぎないように制限
   while (tableBody.rows.length > maxTableRows) {
     tableBody.deleteRow(tableBody.rows.length - 1);
   }
