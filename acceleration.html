@@ -15,6 +15,10 @@
   table { margin: 15px auto; border-collapse: collapse; font-size: 0.9em; }
   th, td { border: 1px solid #aaa; padding: 4px 8px; }
   th { background: #f0f0f0; }
+  .control-box {
+    margin-top: 10px;
+    font-size: 0.9em;
+  }
 </style>
 </head>
 <body>
@@ -100,6 +104,20 @@
 3. その後、手に持って振ったり回したりする
 </p>
 
+<!-- 測定時間指定 -->
+<div class="control-box">
+  測定時間：
+  <input type="number" id="durationInput" min="1" max="600" value="10" style="width:60px;">
+  秒（この時間を過ぎるとグラフ更新停止）
+</div>
+
+<!-- 縦軸スケール変更 -->
+<div class="control-box">
+  縦軸の測定範囲：
+  ±<span id="scaleLabel">7.5</span> m/s²<br>
+  <input type="range" id="scaleSlider" min="5" max="30" step="0.5" value="7.5" style="width:60%;">
+</div>
+
 <button id="startBtn">計測開始（再キャリブレーション）</button>
 <button id="stopBtn">停止</button>
 
@@ -114,7 +132,7 @@
   <span class="dot x"></span>x（赤）　
   <span class="dot y"></span>y（緑）　
   <span class="dot z"></span>z（青）　
-  （縦軸：±15 m/s²）
+  （縦軸：スライダーで変更）
 </div>
 
 <h3>1秒ごとのデータ（新しいものが上）</h3>
@@ -143,6 +161,12 @@ let dataX = new Array(maxPoints).fill(0);
 let dataY = new Array(maxPoints).fill(0);
 let dataZ = new Array(maxPoints).fill(0);
 
+// 縦軸スケール（デフォルト：±7.5 m/s² = 元の半分）
+let maxAbsAcc = 7.5;
+
+// 測定時間（秒）
+let measurementDurationSec = 10;
+
 // 重力ベクトル
 let gX = 0, gY = 0, gZ = 0;
 let calibrated = false;
@@ -162,8 +186,20 @@ const canvas = document.getElementById("graph");
 const ctx = canvas.getContext("2d");
 const w = canvas.width;
 const h = canvas.height;
-const maxAbsAcc = 15;
+
+// スライダー・ラベル・時間入力
+const scaleSlider = document.getElementById("scaleSlider");
+const scaleLabel = document.getElementById("scaleLabel");
+const durationInput = document.getElementById("durationInput");
+
 const tableBody = document.getElementById("dataTableBody");
+
+/********** スライダーで縦軸スケール変更 **********/
+scaleSlider.addEventListener("input", () => {
+  maxAbsAcc = parseFloat(scaleSlider.value);
+  scaleLabel.textContent = maxAbsAcc.toFixed(1);
+  drawGraph(); // すぐに反映
+});
 
 /********** ボタン処理 **********/
 document.getElementById("startBtn").onclick = async () => {
@@ -183,6 +219,15 @@ document.getElementById("startBtn").onclick = async () => {
   if (!permissionGranted) {
     alert("センサーアクセスが拒否されました。ブラウザやOSの設定を確認してください。");
     return;
+  }
+
+  // 測定時間の設定（入力が空/0/負ならデフォルト10秒）
+  const dur = parseFloat(durationInput.value);
+  if (!isNaN(dur) && dur > 0) {
+    measurementDurationSec = dur;
+  } else {
+    measurementDurationSec = 10;
+    durationInput.value = 10;
   }
 
   // グラフデータ初期化
@@ -226,6 +271,20 @@ document.getElementById("stopBtn").onclick = () => {
 /********** センサーデータ取得 **********/
 window.addEventListener("devicemotion", (e) => {
   if (!permissionGranted) return;
+
+  // 測定時間が終わったら更新停止
+  if (!running) return;
+  if (startTime !== null && measurementDurationSec > 0) {
+    const elapsedSec = (performance.now() - startTime) / 1000;
+    if (elapsedSec >= measurementDurationSec) {
+      running = false;
+      if (tableIntervalId !== null) {
+        clearInterval(tableIntervalId);
+        tableIntervalId = null;
+      }
+      return; // ここで処理を打ち切るので画面はそれ以上動かない
+    }
+  }
 
   const accG = e.accelerationIncludingGravity;
   if (!accG) return;
@@ -301,7 +360,7 @@ function drawGraph() {
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  // 補助線 ±5, ±10
+  // 補助線 ±5, ±10（表示は固定だが位置はスケールに応じて変わる）
   drawH(5);  drawH(-5);
   drawH(10); drawH(-10);
 
